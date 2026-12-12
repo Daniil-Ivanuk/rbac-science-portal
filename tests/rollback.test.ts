@@ -63,6 +63,8 @@ describe('Prisma Rollback Mechanism Tests', () => {
   });
 
   it('should reject an empty target instead of rolling back the latest migration', async () => {
-    await expect(rollbackMigration({target: ''})).resolves.toBe('invalid-target');
+    await expect(rollbackMigration({target: ''})).resolves.toBe(
+      'invalid-target',
+    );
   });
 });
