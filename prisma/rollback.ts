@@ -19,7 +19,7 @@ export async function rollbackMigration(
     all?: boolean | undefined;
     target?: string | undefined;
   } = {},
-): Promise<void> {
+): Promise<void | 'invalid-target'> {
   if (
     process.env.NODE_ENV === 'production' &&
     !process.argv.includes('--force-production')
@@ -27,6 +27,10 @@ export async function rollbackMigration(
     throw new Error(
       '[Security Guard] Rollback aborted: Execution in production environment requires explicit --force-production flag.',
     );
+  }
+
+  if (options.target !== undefined && !SAFE_MIGRATION_NAME_REGEX.test(options.target)) {
+    return 'invalid-target';
   }
 
   const migrationsDir = path.resolve(__dirname, 'migrations');
@@ -38,7 +42,7 @@ export async function rollbackMigration(
   try {
     let migrationsToRollback: string[] = [];
 
-    if (options.target) {
+    if (options.target !== undefined) {
       migrationsToRollback = [options.target];
     } else {
       const tableCheck = await prisma.$queryRawUnsafe<Array<{ exists: number }>>(`
@@ -132,10 +136,16 @@ const isDirectExecution = process.argv[1] && fileURLToPath(import.meta.url) === 
 if (isDirectExecution) {
   const isAll = process.argv.includes('--all');
   const targetIndex = process.argv.indexOf('--target');
-  const target = targetIndex !== -1 ? process.argv[targetIndex + 1] : undefined;
+  const target = targetIndex !== -1 ? (process.argv[targetIndex + 1] ?? '') : undefined;
 
   rollbackMigration({ all: isAll, target })
-    .then(() => process.exit(0))
+    .then((result) => {
+      if (result === 'invalid-target') {
+        console.error('Invalid --target. Use letters, digits, underscores or hyphens.');
+        process.exit(1);
+      }
+      process.exit(0);
+    })
     .catch((err) => {
       console.error(err);
       process.exit(1);
