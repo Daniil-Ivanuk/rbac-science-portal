@@ -55,10 +55,16 @@ describe('Prisma Rollback Mechanism Tests', () => {
   it('should reject malicious migration names with path traversal or injection characters', async () => {
     await expect(
       rollbackMigration({target: '../../malicious-path'}),
-    ).rejects.toThrow(/\[Security Guard\]/);
+    ).resolves.toBe('invalid-target');
 
     await expect(
       rollbackMigration({target: "test'; DROP TABLE Users; --"}),
-    ).rejects.toThrow(/\[Security Guard\]/);
+    ).resolves.toBe('invalid-target');
+  });
+
+  it('should reject an empty target instead of rolling back the latest migration', async () => {
+    await expect(rollbackMigration({target: ''})).resolves.toBe(
+      'invalid-target',
+    );
   });
 });
