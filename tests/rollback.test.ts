@@ -10,6 +10,8 @@ const __dirname = path.dirname(__filename);
 describe('Prisma Rollback Mechanism Tests', () => {
   const migrationsDir = path.resolve(__dirname, '../prisma/migrations');
 
+  const practiceMigration = '20261221000000_add_practice_backend_fields';
+
   it('should export rollbackMigration function', () => {
     expect(rollbackMigration).toBeDefined();
     expect(typeof rollbackMigration).toBe('function');
@@ -28,8 +30,51 @@ describe('Prisma Rollback Mechanism Tests', () => {
       expect(fs.existsSync(downSqlPath)).toBe(true);
 
       const content = fs.readFileSync(downSqlPath, 'utf-8');
-      expect(content).toContain('DROP TABLE');
+      expect(content.trim()).not.toBe('');
+      if (dirName !== practiceMigration) {
+        expect(content).toMatch(/\bDROP\s+TABLE\b/i);
+      }
     }
+  });
+
+  it('should roll back practice fields without dropping tables', () => {
+    const file = path.join(migrationsDir, practiceMigration, 'down.sql');
+    const sql = fs
+      .readFileSync(file, 'utf-8')
+      .replace(/\/\*[\s\S]*?\*\/|--[^\r\n]*/g, ' ')
+      .replace(/\s+/g, ' ')
+      .replace(/\s*,\s*/g, ', ')
+      .toUpperCase();
+
+    expect(sql).not.toMatch(/\bDROP TABLE\b/);
+
+    const users =
+      'ALTER TABLE [dbo].[Users] DROP COLUMN [hasAcademicDegree], [isPostgraduate], [supervisorId];';
+    const articles =
+      'ALTER TABLE [dbo].[Articles] DROP COLUMN [fileName], [filePath], [fileSize], [fileType];';
+
+    const usersIndex = sql.indexOf(users.toUpperCase());
+    const articlesIndex = sql.indexOf(articles.toUpperCase());
+    expect(usersIndex).toBeGreaterThanOrEqual(0);
+    expect(articlesIndex).toBeGreaterThanOrEqual(0);
+
+    const beforeUsers = sql.slice(0, usersIndex);
+    for (const constraint of [
+      'Users_supervisorId_fkey',
+      'Users_hasAcademicDegree_df',
+      'Users_isPostgraduate_df',
+    ]) {
+      const statement =
+        'ALTER TABLE [dbo].[Users] DROP CONSTRAINT [' + constraint + '];';
+      expect(beforeUsers).toContain(statement.toUpperCase());
+    }
+
+    expect(beforeUsers).toContain(
+      'DROP INDEX [USERS_SUPERVISORID_IDX] ON [DBO].[USERS];',
+    );
+    expect(sql.slice(0, articlesIndex)).toContain(
+      'DROP INDEX [ARTICLES_AUTHORID_IDX] ON [DBO].[ARTICLES];',
+    );
   });
 
   it('should drop tables in reverse dependency order in down.sql', () => {
