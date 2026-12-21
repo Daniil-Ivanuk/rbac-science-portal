@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Научный портал — ЯФ МФЮА</title>
+  </head>
+
+  <body>
+    <!-- Шапка сайта -->
+    <header class="portal-header">
+      <div class="container py-4">
+        <div class="brand">МФЮА</div>
+        <div>Ярославский филиал</div>
+      </div>
+    </header>
+
+    <main class="container py-5">
+      <div class="row align-items-center g-5">
+        <section class="col-lg-7">
+          <h1 class="display-4 fw-bold">Научный портал</h1>
+
+          <p class="lead">
+            Публикация научных работ и взаимодействие
+            авторов с научными руководителями.
+          </p>
+        </section>
+
+        <section class="col-lg-5">
+          <div class="card portal-card">
+            <div class="card-body p-4 p-md-5">
+
+              <form id="login-form">
+                <h2 id="auth-title" class="h4 mb-4">
+                  Вход в личный кабинет
+                </h2>
+
+                <div id="fullname-group" class="mb-3" hidden>
+                  <label for="fullname" class="form-label">
+                    ФИО
+                  </label>
+
+                  <input
+                    id="fullname"
+                    type="text"
+                    class="form-control"
+                    autocomplete="name"
+                    maxlength="255"
+                  />
+                </div>
+
+                <div class="mb-3">
+                  <label for="username" class="form-label">
+                    Логин
+                  </label>
+
+                  <input
+                    id="username"
+                    type="text"
+                    class="form-control"
+                    autocomplete="username"
+                    maxlength="255"
+                    required
+                  />
+                </div>
+
+                <div class="mb-3">
+                  <label for="password" class="form-label">
+                    Пароль
+                  </label>
+
+                  <input
+                    id="password"
+                    type="password"
+                    class="form-control"
+                    autocomplete="current-password"
+                    required
+                  />
+                </div>
+
+                <div id="confirm-group" class="mb-3" hidden>
+                  <label for="confirm-password" class="form-label">
+                    Подтверждение пароля
+                  </label>
+
+                  <input
+                    id="confirm-password"
+                    type="password"
+                    class="form-control"
+                    autocomplete="new-password"
+                  />
+                </div>
+
+                <button
+                  id="auth-submit"
+                  type="submit"
+                  class="btn btn-primary w-100"
+                >
+                  Войти
+                </button>
+
+                <button
+                  id="auth-toggle"
+                  type="button"
+                  class="btn btn-link w-100 mt-2"
+                >
+                  Зарегистрироваться
+                </button>
+              </form>
+
+              <section id="profile" hidden>
+                <h2 class="h4 mb-3">Личный кабинет</h2>
+
+                <p id="profile-name"></p>
+
+                <p id="profile-roles"></p>
+
+                <button
+                  id="logout"
+                  type="button"
+                  class="btn btn-outline-primary"
+                >
+                  Выйти
+                </button>
+              </section>
+
+              <div id="message" class="mt-3" role="status"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section id="articles-section" class="mt-5" hidden>
+
+        <div class="card portal-card mb-5">
+          <div class="card-body p-4">
+            <h2 class="h4 mb-4">Загрузить научную работу</h2>
+
+            <form id="upload-form">
+              <div class="mb-3">
+                <label for="article-title" class="form-label">
+                  Название статьи
+                </label>
+
+                <input
+                  id="article-title"
+                  type="text"
+                  class="form-control"
+                  maxlength="255"
+                  required
+                />
+              </div>
+
+              <div class="mb-3">
+                <label for="article-file" class="form-label">
+                  Файл статьи
+                </label>
+
+                <input
+                  id="article-file"
+                  type="file"
+                  class="form-control"
+                  accept=".pdf,.docx"
+                  required
+                />
+
+                <div class="form-text">
+                  PDF или DOCX, не более 10 МиБ.
+                </div>
+              </div>
+
+              <button type="submit" class="btn btn-primary">
+                Загрузить
+              </button>
+            </form>
+
+            <div
+              id="upload-message"
+              class="mt-3"
+              role="status"
+            ></div>
+          </div>
+        </div>
+
+        <h2 class="mb-4">Научные публикации</h2>
+
+        <div class="mb-4">
+          <label for="articles-scope" class="form-label">
+            Категория работ
+          </label>
+
+          <select id="articles-scope" class="form-select">
+            <option value="published">
+              Опубликованные статьи
+            </option>
+
+            <option value="mine">
+              Мои работы
+            </option>
+
+            <option value="postgraduates">
+              Работы моих аспирантов
+            </option>
+
+            <option
+              value="all"
+              id="all-articles-option"
+              hidden
+              disabled
+            >
+              Все статьи
+            </option>
+          </select>
+        </div>
+
+        <div
+          id="articles-message"
+          class="mb-3"
+          role="status"
+        ></div>
+
+        <div id="articles-list" class="row g-4"></div>
+      </section>
+
+      <section id="admin-section" class="mt-5" hidden>
+        <h2 class="mb-4">Панель администратора</h2>
+
+        <div class="card portal-card">
+          <div class="card-body p-4">
+
+            <div class="mb-4">
+              <label for="admin-user" class="form-label">
+                Пользователь
+              </label>
+
+              <select
+                id="admin-user"
+                class="form-select"
+              ></select>
+            </div>
+
+            <h3 class="h5 mb-3">Академический профиль</h3>
+
+            <form id="academic-form">
+              <div class="form-check mb-3">
+                <input
+                  id="academic-degree"
+                  class="form-check-input"
+                  type="checkbox"
+                />
+
+                <label
+                  for="academic-degree"
+                  class="form-check-label"
+                >
+                  Имеет учёную степень
+                </label>
+              </div>
+
+              <div class="form-check mb-3">
+                <input
+                  id="postgraduate"
+                  class="form-check-input"
+                  type="checkbox"
+                />
+
+                <label
+                  for="postgraduate"
+                  class="form-check-label"
+                >
+                  Является аспирантом
+                </label>
+              </div>
+
+              <div class="mb-3">
+                <label for="supervisor" class="form-label">
+                  Научный руководитель
+                </label>
+
+                <select
+                  id="supervisor"
+                  class="form-select"
+                  disabled
+                ></select>
+              </div>
+
+              <button type="submit" class="btn btn-primary">
+                Сохранить академический профиль
+              </button>
+            </form>
+
+            <hr class="my-4" />
+
+            <h3 class="h5 mb-3">Управление активностью</h3>
+
+            <div class="form-check mb-3">
+              <input
+                id="user-active"
+                class="form-check-input"
+                type="checkbox"
+              />
+
+              <label
+                for="user-active"
+                class="form-check-label"
+              >
+                Учётная запись активна
+              </label>
+            </div>
+
+            <button
+              id="save-status"
+              type="button"
+              class="btn btn-primary"
+            >
+              Сохранить статус
+            </button>
+
+            <hr class="my-4" />
+
+            <h3 class="h5 mb-3">Управление ролями</h3>
+
+            <p id="current-roles"></p>
+
+            <div class="mb-3">
+              <label for="admin-role" class="form-label">
+                Роль пользователя
+              </label>
+
+              <select
+                id="admin-role"
+                class="form-select"
+              ></select>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2">
+              <button
+                id="assign-role"
+                type="button"
+                class="btn btn-primary"
+              >
+                Назначить роль
+              </button>
+
+              <button
+                id="revoke-role"
+                type="button"
+                class="btn btn-outline-danger"
+              >
+                Снять роль
+              </button>
+            </div>
+
+            <div
+              id="admin-message"
+              class="mt-3"
+              role="status"
+            ></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="portal-footer">
+      <div class="container py-4">
+        Ярославский филиал МФЮА — учебный проект
+      </div>
+    </footer>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,52 @@
+:root {
+  --portal-primary: #18365b;
+  --portal-accent: #a98644;
+  --portal-background: #f3f5f8;
+}
+
+body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--portal-background);
+  color: #233348;
+  font-family: Arial, sans-serif;
+}
+
+main {
+  flex: 1;
+}
+
+.portal-header {
+  background: var(--portal-primary);
+  color: white;
+  border-bottom: 4px solid var(--portal-accent);
+}
+
+.brand {
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: 3px;
+}
+
+h1 {
+  color: var(--portal-primary);
+}
+
+.portal-card {
+  border: 0;
+  border-radius: 12px;
+  box-shadow: 0 8px 32px rgb(24 54 91 / 10%);
+}
+
+.btn-primary {
+  --bs-btn-bg: var(--portal-primary);
+  --bs-btn-border-color: var(--portal-primary);
+  --bs-btn-hover-bg: #254c7a;
+  --bs-btn-hover-border-color: #254c7a;
+}
+
+.portal-footer {
+  background: var(--portal-primary);
+  color: white;
+}
