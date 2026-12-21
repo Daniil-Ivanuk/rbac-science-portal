@@ -4,7 +4,11 @@ import {prisma} from './db/prisma.client.js';
 import {redisClient} from './cache/redis.client.js';
 import {initRbacModule} from './index.js';
 import {type JwtPayload} from './core/jwt.service.js';
-import {verifyTokenHook} from './http/auth.hook.js';
+import {
+  createAccessHook,
+  registerAcademicRoutes,
+} from './http/academic.routes.js';
+import {UserRepository} from './repositories/user.repository.js';
 import {RbacGuard} from './core/rbac.guard.js';
 import {AuthService} from './core/auth.service.js';
 import {RoleService} from './core/role.service.js';
@@ -25,6 +29,8 @@ const server = Fastify({
 const authService = new AuthService(prisma);
 const roleService = new RoleService(prisma);
 const articleService = new ArticleService(prisma);
+const userRepository = new UserRepository(prisma);
+const verifyTokenHook = createAccessHook(userRepository);
 
 server.addContentTypeParser(
   'application/x-www-form-urlencoded',
@@ -65,6 +71,8 @@ server.setErrorHandler((error, _request, reply) => {
     statusCode: 500,
   });
 });
+
+registerAcademicRoutes(server, userRepository);
 
 server.get('/', async () => {
   return {
