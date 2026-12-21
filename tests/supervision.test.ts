@@ -60,7 +60,13 @@ describe('Academic profiles and supervision', () => {
       supervisorId: true,
       hasAcademicDegree: true,
     };
-    expect(user.findUnique).toHaveBeenCalledWith({where: {id: a}, select});
+    expect(user.findUnique).toHaveBeenCalledWith({
+      where: {id: a},
+      select: {
+        ...select,
+        supervisor: {select: {fullName: true, username: true}},
+      },
+    });
     await repo.getPostgraduates(b);
     expect(user.findMany).toHaveBeenCalledWith({
       where: {supervisorId: b, isPostgraduate: true},

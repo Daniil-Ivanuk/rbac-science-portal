@@ -1,3 +1,4 @@
+import { protectedFetch } from './session';
 import { loadArticles } from './articles';
 
 const form = document.querySelector<HTMLFormElement>(
@@ -60,7 +61,7 @@ form.addEventListener('submit', async (event) => {
   button.disabled = true;
 
   try {
-    const response = await fetch('/api/articles/upload', {
+    const response = await protectedFetch('/api/articles/upload', {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${currentToken}`,
@@ -78,9 +79,10 @@ form.addEventListener('submit', async (event) => {
 
     message.className = 'alert alert-success mt-3';
     message.textContent =
-      'Работа успешно загружена и сохранена как черновик.';
+      'Работа успешно загружена.';
 
-    form.reset();
+    title.value = '';
+    file.value = '';
 
     await loadArticles(currentToken, 'mine');
   } catch (error) {

@@ -1,5 +1,6 @@
 import 'bootstrap/dist/css/bootstrap.min.css';
 import './style.css';
+import { startSession, stopSession } from './session';
 
 import { initArticles, clearArticles } from './articles';
 import { initUpload, clearUpload } from './upload';
@@ -206,6 +207,7 @@ async function login(): Promise<void> {
   const data: LoginResponse = await response.json();
 
   accessToken = data.accessToken;
+  startSession(data.accessToken);
 
   profileName.textContent =
     data.user.fullName || data.user.username;
@@ -293,6 +295,7 @@ logout.addEventListener('click', async () => {
   } catch {
     logoutFailed = true;
   } finally {
+    stopSession();
     accessToken = null;
 
     clearArticles();

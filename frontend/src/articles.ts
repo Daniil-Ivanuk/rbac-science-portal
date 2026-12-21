@@ -1,3 +1,4 @@
+import { protectedFetch } from './session';
 type ArticleScope = 'published' | 'mine' | 'postgraduates' | 'all';
 
 interface Article {
@@ -21,8 +22,17 @@ interface ArticlesResponse {
   data: Article[];
 }
 
+interface Person {
+  username: string;
+  fullName: string | null;
+}
+
+const authorField = document.querySelector<HTMLInputElement>('#upload-author')!;
+const supervisorField = document.querySelector<HTMLInputElement>('#upload-supervisor')!;
+
 interface AcademicResponse {
-  user: {
+  user: Person & {
+    supervisor: Person | null;
     hasAcademicDegree: boolean;
   };
 }
@@ -63,7 +73,7 @@ export async function initArticles(
   allOption.hidden = !isAdmin;
   allOption.disabled = !isAdmin;
 
-  await loadArticles(token, 'published');
+  await loadArticles(token, 'mine');
 }
 
 scopeSelect.addEventListener('change', async () => {
@@ -94,8 +104,8 @@ export async function loadArticles(
 
   try {
     const [response, academicResponse] = await Promise.all([
-      fetch(`/api/articles?scope=${scope}`, { headers }),
-      fetch('/api/auth/me/academic', { headers }),
+      protectedFetch(`/api/articles?scope=${scope}`, { headers }),
+      protectedFetch('/api/auth/me/academic', { headers }),
     ]);
 
     if (!response.ok || !academicResponse.ok) {
@@ -106,6 +116,10 @@ export async function loadArticles(
     const academic: AcademicResponse = await academicResponse.json();
 
     if (version !== requestVersion) return;
+
+    const { fullName, username, supervisor } = academic.user;
+    authorField.value = fullName || username;
+    supervisorField.value = supervisor ? supervisor.fullName || supervisor.username : '';
 
     message.textContent = result.count === 0
       ? 'В этой категории нет работ.'
@@ -153,7 +167,7 @@ function createArticleCard(
 
   status.textContent = article.isPublished
     ? 'Опубликована'
-    : 'Черновик';
+    : 'Загружена';
 
   const author = document.createElement('p');
   author.className = 'text-secondary mb-2';
@@ -216,7 +230,7 @@ function createArticleCard(
         publish.disabled = true;
 
         try {
-          const response = await fetch(
+          const response = await protectedFetch(
             `/api/articles/${article.id}/publish`,
             {
               method: 'POST',
@@ -284,7 +298,7 @@ function createArticleCard(
         edit.disabled = true;
 
         try {
-        const response = await fetch(
+        const response = await protectedFetch(
             `/api/articles/${article.id}`,
             {
             method: 'PATCH',
@@ -334,7 +348,7 @@ function createArticleCard(
         remove.disabled = true;
 
         try {
-        const response = await fetch(
+        const response = await protectedFetch(
             `/api/articles/${article.id}`,
             {
             method: 'DELETE',
@@ -376,7 +390,7 @@ async function downloadArticle(
   article: Article,
   token: string,
 ): Promise<void> {
-  const response = await fetch(
+  const response = await protectedFetch(
     `/api/articles/${article.id}/download`,
     {
       headers: {
@@ -405,6 +419,8 @@ async function downloadArticle(
 
 export function clearArticles(): void {
   requestVersion++;
+  authorField.value = '';
+  supervisorField.value = '';
   currentToken = null;
   roles = [];
   section.hidden = true;

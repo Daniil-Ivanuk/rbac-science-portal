@@ -35,7 +35,10 @@ function mockStore() {
       .mockResolvedValue(account),
     getAcademicProfile: jest
       .fn<UserRepository['getAcademicProfile']>()
-      .mockResolvedValue(user),
+      .mockResolvedValue({
+        ...user,
+        supervisor: {username: 'teacher', fullName: 'Teacher'},
+      }),
     getPostgraduates: jest
       .fn<UserRepository['getPostgraduates']>()
       .mockResolvedValue([user]),
@@ -77,11 +80,25 @@ describe('Academic HTTP API', () => {
       ...user,
       id: actor,
       supervisorId: null,
+      supervisor: null,
     });
     const result = await server.inject({method: 'GET', url: me, headers});
     expect(result.statusCode).toBe(200);
     expect(result.json().user.id).toBe(actor);
     expect(users.getAcademicProfile).toHaveBeenCalledWith(actor);
+  });
+  it('returns the supervisor name to the signed-in postgraduate', async () => {
+    users.getAcademicProfile.mockResolvedValue({
+      ...user,
+      id: actor,
+      supervisorId: other,
+      supervisor: {username: 'teacher', fullName: 'Teacher'},
+    });
+    const result = await server.inject({method: 'GET', url: me, headers});
+    expect(result.json().user.supervisor).toEqual({
+      username: 'teacher',
+      fullName: 'Teacher',
+    });
   });
   it('uses the session owner for the postgraduate list', async () => {
     const result = await server.inject({
@@ -128,7 +145,7 @@ describe('Academic HTTP API', () => {
   it('lets an administrator read a profile', async () => {
     users.getAccessConfig.mockResolvedValue(admin);
     expect((await server.inject({method: 'GET', url, headers})).json()).toEqual(
-      {user},
+      {user: {...user, supervisor: {username: 'teacher', fullName: 'Teacher'}}},
     );
     expect(users.getAcademicProfile).toHaveBeenCalledWith(other);
   });

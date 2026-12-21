@@ -1,3 +1,4 @@
+import { protectedFetch } from './session';
 import { loadArticles } from './articles';
 
 interface User {
@@ -89,7 +90,7 @@ async function request<T>(
     headers['Content-Type'] = 'application/json';
   }
 
-  const response = await fetch(`/api${path}`, {
+  const response = await protectedFetch(`/api${path}`, {
     method,
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),

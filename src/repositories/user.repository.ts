@@ -101,7 +101,10 @@ export class UserRepository {
   public async getAcademicProfile(id: string) {
     return this.db.user.findUnique({
       where: {id},
-      select: academicFields,
+      select: {
+        ...academicFields,
+        supervisor: {select: {fullName: true, username: true}},
+      },
     });
   }
 
