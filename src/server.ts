@@ -9,12 +9,10 @@ import {
   registerAcademicRoutes,
 } from './http/academic.routes.js';
 import {UserRepository} from './repositories/user.repository.js';
-import {RbacGuard} from './core/rbac.guard.js';
+import {registerArticleRoutes} from './http/article.routes.js';
 import {AuthService} from './core/auth.service.js';
 import {RoleService} from './core/role.service.js';
-import {ArticleService} from './core/article.service.js';
 import {
-  AccessDeniedError,
   EntityNotFoundError,
   RbacError,
   ValidationError,
@@ -28,7 +26,6 @@ const server = Fastify({
 
 const authService = new AuthService(prisma);
 const roleService = new RoleService(prisma);
-const articleService = new ArticleService(prisma);
 const userRepository = new UserRepository(prisma);
 const verifyTokenHook = createAccessHook(userRepository);
 
@@ -376,124 +373,9 @@ server.delete(
   },
 );
 
-server.get(
-  '/api/articles',
-  {preHandler: [verifyTokenHook()]},
-  async (request) => {
-    const user = (request as AuthenticatedRequest).user;
-
-    if (!(await RbacGuard.hasPermission(user, 'read:articles'))) {
-      throw new AccessDeniedError('Insufficient permissions to read articles');
-    }
-
-    const articles = await articleService.getAllArticles();
-    return {
-      requestedBy: user.username,
-      count: articles.length,
-      data: articles,
-    };
-  },
-);
-
-server.get(
-  '/api/articles/:id',
-  {preHandler: [verifyTokenHook()]},
-  async (request) => {
-    const user = (request as AuthenticatedRequest).user;
-    if (!(await RbacGuard.hasPermission(user, 'read:articles'))) {
-      throw new AccessDeniedError('Insufficient permissions to read articles');
-    }
-
-    const {id} = request.params as {id: string};
-    const article = await articleService.getArticleById(Number(id));
-    return {data: article};
-  },
-);
-
-server.post(
-  '/api/articles',
-  {preHandler: [verifyTokenHook()]},
-  async (request, reply) => {
-    const user = (request as AuthenticatedRequest).user;
-    if (!(await RbacGuard.hasPermission(user, 'write:articles'))) {
-      throw new AccessDeniedError(
-        'Insufficient permissions to publish articles',
-      );
-    }
-
-    const body = request.body as {
-      title?: string;
-      content?: string;
-      isPublished?: boolean;
-    } | null;
-
-    if (!body?.title || !body?.content) {
-      throw new ValidationError('Fields "title" and "content" are required');
-    }
-
-    const article = await articleService.createArticle({
-      title: body.title,
-      content: body.content,
-      authorId: user.userId,
-      isPublished: body.isPublished,
-    });
-
-    return reply.status(201).send({data: article});
-  },
-);
-
-server.patch(
-  '/api/articles/:id',
-  {preHandler: [verifyTokenHook()]},
-  async (request) => {
-    const user = (request as AuthenticatedRequest).user;
-    if (!(await RbacGuard.hasPermission(user, 'write:articles'))) {
-      throw new AccessDeniedError('Insufficient permissions to edit articles');
-    }
-
-    const {id} = request.params as {id: string};
-    const body = request.body as {
-      title?: string;
-      content?: string;
-      isPublished?: boolean;
-    } | null;
-
-    const article = await articleService.updateArticle(
-      Number(id),
-      {
-        title: body?.title,
-        content: body?.content,
-        isPublished: body?.isPublished,
-      },
-      user.userId,
-      RbacGuard.hasRole(user, ['Admin']),
-    );
-
-    return {data: article};
-  },
-);
-
-server.delete(
-  '/api/articles/:id',
-  {preHandler: [verifyTokenHook()]},
-  async (request) => {
-    const user = (request as AuthenticatedRequest).user;
-    if (!(await RbacGuard.hasPermission(user, 'write:articles'))) {
-      throw new AccessDeniedError(
-        'Insufficient permissions to delete articles',
-      );
-    }
-
-    const {id} = request.params as {id: string};
-    await articleService.deleteArticle(
-      Number(id),
-      user.userId,
-      RbacGuard.hasRole(user, ['Admin']),
-    );
-
-    return {message: 'Article deleted successfully'};
-  },
-);
+server.register(async (app) => {
+  await registerArticleRoutes(app, prisma);
+});
 
 const shutdown = async () => {
   await server.close();

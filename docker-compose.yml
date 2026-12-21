@@ -21,6 +21,7 @@ services:
     volumes:
       - ./src:/app/host-src:ro
       - ./prisma:/app/host-prisma:ro
+      - ./uploads:/app/uploads
     env_file:
       - .env
     environment:
