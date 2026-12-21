@@ -1,5 +1,24 @@
 import type {PrismaClient, User} from '@prisma/client';
 
+import {EntityNotFoundError, ValidationError} from '../core/errors.js';
+
+const academicFields = {
+  id: true,
+  username: true,
+  fullName: true,
+  hasAcademicDegree: true,
+  isPostgraduate: true,
+  supervisorId: true,
+} as const;
+
+const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+
+export interface AcademicChanges {
+  hasAcademicDegree?: boolean;
+  isPostgraduate?: boolean;
+  supervisorId?: string | null;
+}
+
 export interface UserRecord {
   id: string;
   username: string;
@@ -77,6 +96,101 @@ export class UserRepository {
       orderBy: {createdAt: 'desc'},
     });
     return users.map((user) => UserRepository._toRead(user));
+  }
+
+  public async getAcademicProfile(id: string) {
+    return this.db.user.findUnique({
+      where: {id},
+      select: academicFields,
+    });
+  }
+
+  public async getPostgraduates(supervisorId: string) {
+    return this.db.user.findMany({
+      where: {supervisorId, isPostgraduate: true},
+      select: academicFields,
+      orderBy: {username: 'asc'},
+    });
+  }
+
+  // Administrative operation. Only the admin API should call this method.
+  public async updateAcademicProfile(id: string, changes: AcademicChanges) {
+    const {hasAcademicDegree, isPostgraduate, supervisorId} = changes;
+    if (
+      (hasAcademicDegree !== undefined &&
+        typeof hasAcademicDegree !== 'boolean') ||
+      (isPostgraduate !== undefined && typeof isPostgraduate !== 'boolean') ||
+      (supervisorId !== undefined &&
+        supervisorId !== null &&
+        (typeof supervisorId !== 'string' || !uuid.test(supervisorId)))
+    ) {
+      throw new ValidationError('Invalid academic profile');
+    }
+    if (
+      hasAcademicDegree === undefined &&
+      isPostgraduate === undefined &&
+      supervisorId === undefined
+    ) {
+      throw new ValidationError('No academic fields provided');
+    }
+
+    return this.db.$transaction(
+      async (tx) => {
+        const current = await tx.user.findUnique({
+          where: {id},
+          select: academicFields,
+        });
+        if (!current) throw new EntityNotFoundError('User not found');
+
+        const postgraduate = isPostgraduate ?? current.isPostgraduate;
+        if (!postgraduate && supervisorId != null) {
+          throw new ValidationError(
+            'Only a postgraduate can have a supervisor',
+          );
+        }
+
+        const next = postgraduate
+          ? supervisorId === undefined
+            ? current.supervisorId
+            : supervisorId
+          : null;
+
+        if (
+          next &&
+          next.toLowerCase() !== current.supervisorId?.toLowerCase()
+        ) {
+          const visited = new Set([current.id.toLowerCase()]);
+          let cursor: string | null = next;
+          while (cursor !== null) {
+            const key = cursor.toLowerCase();
+            if (visited.has(key)) {
+              throw new ValidationError('Supervision cycle detected');
+            }
+            visited.add(key);
+            const person: Pick<User, 'supervisorId' | 'isActive'> | null =
+              await tx.user.findUnique({
+                where: {id: cursor},
+                select: {supervisorId: true, isActive: true},
+              });
+            if (!person) throw new EntityNotFoundError('Supervisor not found');
+            if (cursor === next && !person.isActive) {
+              throw new ValidationError('Supervisor is inactive');
+            }
+            cursor = person.supervisorId;
+          }
+        }
+        return tx.user.update({
+          where: {id: current.id},
+          data: {
+            hasAcademicDegree: hasAcademicDegree ?? current.hasAcademicDegree,
+            isPostgraduate: postgraduate,
+            supervisorId: next,
+          },
+          select: academicFields,
+        });
+      },
+      {isolationLevel: 'Serializable'},
+    );
   }
 
   public async setActiveStatus(
