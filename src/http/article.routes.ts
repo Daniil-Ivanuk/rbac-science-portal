@@ -153,7 +153,9 @@ export async function registerArticleRoutes(
     const profile = await users.getAcademicProfile(user.userId);
     if (!profile) throw new AccessDeniedError();
     if (profile.isPostgraduate && !profile.supervisorId)
-      throw new ValidationError('A postgraduate must have a supervisor');
+      throw new ValidationError(
+        'Научный руководитель не назначен. Обратитесь к администратору.',
+      );
     return profile;
   }
   server.get('/api/articles', secured, async (req) => {
